@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Literal, Optional
 import os
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -34,6 +34,7 @@ from capacity_recovery import (  # noqa: E402
 )
 from reschedule_agent import propose_reschedule  # noqa: E402
 from visit_report import build_report, transcribe  # noqa: E402
+import guideline_rag  # noqa: E402
 from recovery_agent import run_recovery_agent  # noqa: E402
 from approval_store import (  # noqa: E402
     CaseConflictError, CaseNotFoundError, create_case, decide_case, get_case,
@@ -207,6 +208,12 @@ def get_operations():
 def analyze(req: AnalyzeRequest):
     """Parse one supplied message, escalating if no safe structured result exists."""
     return extract_intent_hybrid(req.message)
+
+
+@app.get("/api/guidelines/search")
+def guidelines_search(q: str = Query(..., min_length=2, max_length=200), k: int = Query(3, ge=1, le=5)):
+    """Source passages behind the routing rules. Retrieval only: stored text, never generated."""
+    return {"query": q, "results": guideline_rag.search(q, k=k)}
 
 
 @app.post("/api/visit-report")
