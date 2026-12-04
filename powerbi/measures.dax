@@ -1,0 +1,41 @@
+-- CareOps Power BI measures. Paste each one via: Home -> New measure.
+-- Table names assume you loaded the CSVs as: appointments, operational, patients, providers, communications.
+
+Total Visits = COUNTROWS ( appointments )
+
+Completed Visits = CALCULATE ( [Total Visits], appointments[status] = "Completed" )
+No-Show Visits = CALCULATE ( [Total Visits], appointments[status] = "No-Show" )
+Cancelled Visits = CALCULATE ( [Total Visits], appointments[status] = "Cancelled" )
+Rescheduled Visits = CALCULATE ( [Total Visits], appointments[status] = "Rescheduled" )
+Missed Visits = [No-Show Visits] + [Cancelled Visits]
+
+Completion % = DIVIDE ( [Completed Visits], [Total Visits] )
+No-Show % = DIVIDE ( [No-Show Visits], [Total Visits] )
+Cancelled % = DIVIDE ( [Cancelled Visits], [Total Visits] )
+Rescheduled % = DIVIDE ( [Rescheduled Visits], [Total Visits] )
+Missed % = DIVIDE ( [Missed Visits], [Total Visits] )
+
+-- Completion across everything the user has currently selected in slicers, for comparison
+Completion % (all selected) = CALCULATE ( [Completion %], ALLSELECTED ( appointments ) )
+Gap vs selected average (pts) = ( [Completion %] - [Completion % (all selected)] ) * 100
+
+Avg Delay (min, completed visits) =
+CALCULATE ( AVERAGE ( operational[delay_minutes] ), appointments[status] = "Completed" )
+
+Replacement Needed % =
+DIVIDE ( CALCULATE ( COUNTROWS ( operational ), operational[replacement_required] = TRUE () ), COUNTROWS ( operational ) )
+
+Delay Cascade % =
+DIVIDE ( CALCULATE ( COUNTROWS ( operational ), operational[delay_cascade_triggered] = TRUE () ), COUNTROWS ( operational ) )
+
+-- Family messages
+Messages = COUNTROWS ( communications )
+Cancel Intent % =
+DIVIDE ( CALCULATE ( [Messages], communications[extracted_intent] = "Cancel" ), [Messages] )
+
+-- New table (Modeling -> New table): a date table for the trend chart
+Dim Date = CALENDAR ( DATE ( 2026, 6, 1 ), DATE ( 2026, 8, 29 ) )
+
+-- New columns on Dim Date (Table tools -> New column)
+Week Start = 'Dim Date'[Date] - WEEKDAY ( 'Dim Date'[Date], 2 ) + 1
+Month Name = FORMAT ( 'Dim Date'[Date], "mmm yyyy" )
