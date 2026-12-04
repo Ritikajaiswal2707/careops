@@ -164,6 +164,13 @@ def health():
     return {"status": "ok", "mode": "synthetic-demo"}
 
 
+@app.get("/api/config")
+def public_config():
+    """Public client config. The Mixpanel project token is meant to be public; it is
+    only sent when MIXPANEL_TOKEN is set, so analytics is off by default."""
+    return {"mixpanel_token": os.getenv("MIXPANEL_TOKEN", "").strip() or None}
+
+
 @app.get("/api/nurse-day/{provider_id}")
 def nurse_day(provider_id: str):
     """A nurse's visits on the synthetic snapshot day, so a coordinator can fix all

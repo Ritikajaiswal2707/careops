@@ -209,3 +209,11 @@ def test_dashboard_keeps_progress_and_finishes_reminders():
     # Reminders can be finished, and acted-on visits are grouped apart from the to-do list.
     assert "Family confirmed" in js and "No reply" in js
     assert "Waiting on someone else" in js
+
+
+def test_public_config_has_analytics_off_by_default(monkeypatch):
+    monkeypatch.delenv("MIXPANEL_TOKEN", raising=False)
+    client = TestClient(main.app)
+    assert client.get("/api/config").json() == {"mixpanel_token": None}
+    monkeypatch.setenv("MIXPANEL_TOKEN", "abc123")
+    assert client.get("/api/config").json() == {"mixpanel_token": "abc123"}

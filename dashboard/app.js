@@ -563,6 +563,7 @@ function familyReplied(id, answer){
   rerenderAll();
 }
 function approveItem(id){
+  window.track('Fix Approved', {kind: String(id).startsWith('late-') ? 'late_cascade' : 'flagged_visit'});
   const item = DATA.flagged.find(f => f.id === id)
     || DATA.cascades.map(c => ({...c, id: 'late-' + c.id})).find(c => c.id === id);
   execState[id] = {running: true, stepIndex: 0, steps: flowFor(item).steps};
@@ -729,6 +730,7 @@ async function tryVisitReport(){
   const text = document.getElementById('vr-input').value.trim();
   const el = document.getElementById('vr-result');
   if(!text){ el.innerHTML = '<div class="empty">Type a visit note first.</div>'; return; }
+  window.track('Visit Note Submitted', {length_bucket: text.length < 100 ? 'short' : text.length < 300 ? 'medium' : 'long'});
   el.innerHTML = '<div class="empty">Reading the note… (the first request after a quiet spell can take up to a minute)</div>';
   try {
     const res = await fetch('/api/visit-report', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({transcript: text})});
@@ -736,6 +738,7 @@ async function tryVisitReport(){
     if(!res.ok || !data){ el.innerHTML = '<div class="empty">CareOps could not read that note. Please try again.</div>'; return; }
     const labels = {bp_systolic: 'BP sys', bp_diastolic: 'BP dia', blood_sugar_mg_dl: 'Sugar', spo2_pct: 'Oxygen', pulse_bpm: 'Pulse', temperature_f: 'Temp'};
     const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([, x]) => x !== null).map(([k, x]) => [labels[k] || k, x]));
+    window.track('Visit Report Result', {held_for_review: !!data.needs_coordinator_review, red_flag_count: (data.red_flags || []).length, source_cited: (data.guideline_references || []).length > 0});
     el.innerHTML = vrCard({transcript: text, model_vitals: pick(data.vitals), unverified: pick(data.unverified_vitals),
       readings: data.readings, needs_review: data.needs_coordinator_review, reasons: data.review_reasons,
       family_summary: data.family_summary, draft_family_summary: data.draft_family_summary, id: 'own'}, 'Your note', null);
@@ -779,6 +782,7 @@ if(window.MediaRecorder && navigator.mediaDevices){ document.getElementById('rec
 
 // ---- Tabs and filters ----------------------------------------------------------
 function showView(v){
+  window.track('Tab Viewed', {view: v});
   document.querySelectorAll('#view-tabs .tab').forEach(x => {
     const on = x.dataset.v === v;
     x.classList.toggle('active', on); x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
@@ -923,10 +927,12 @@ async function coverLater(btn, apptId){
   btn.outerHTML = '<span class="badge High">No one free this week. Escalate</span>';
 }
 function copyText(btn, text){
+  window.track('Message Copied');
   const done = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy message'; }, 1500); };
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
 }
 async function liveCallApi(path, body, quiet){
+  window.track('Recovery Requested', {endpoint: path.replace('/api/', '')});
   const el = document.getElementById('live-result');
   if(!quiet) el.innerHTML = '<div class="empty">Checking who is free… (the first request after a quiet spell can take up to a minute)</div>';
   try {
@@ -1026,6 +1032,7 @@ async function askCareOps(){
   showResult(visit, selectedDate, Array.isArray(data.candidates) ? data.candidates : []);
 }
 async function findNextFreeDay(id){
+  window.track('Next Free Day Requested', {trigger: 'coordinator'});
   const visit = DATA.flagged.find(v => v.id === id);
   const el = document.getElementById('live-result');
   el.innerHTML = '<div class="empty">Checking the next 7 days…</div>';
@@ -1047,6 +1054,7 @@ async function findNextFreeDay(id){
 const nextAfterNo = {};
 const declinedDays = {};   // visit id -> dates the family has turned down
 async function findNextAfterNo(id){
+  window.track('Next Free Day Requested', {trigger: 'family_declined'});
   const v = DATA.flagged.find(f => f.id === id);
   if(!v || !v.rescheduleProposal || (nextAfterNo[id] && nextAfterNo[id].checking)) return;
   const from = v.rescheduleProposal.new_date;
@@ -1093,6 +1101,7 @@ function elsewhereNote(id, here){
   return notes.length ? `<div class="exec-steps elsewhere">${notes.map(n => `<div><span class="mk">i</span>${escapeHtml(n)}. Check before acting again.</div>`).join('')}</div>` : '';
 }
 function askCover(btn, appt, nurse){
+  window.track('Cover Requested');
   coverAsked[appt] = nurse;
   btn.disabled = true; btn.textContent = `Waiting for ${nurse}`;
   logAction(`${patientName(appt)}: ${nurse} asked to cover`);
