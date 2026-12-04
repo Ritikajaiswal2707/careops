@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "note": "Hand-labelled coordinator questions, each with the one passage id that should be retrieved. Written independently of the retriever. out_of_scope items must return no result.",
+  "cases": [
+    {"q": "why was oxygen 89 flagged", "expected": "spo2-low"},
+    {"q": "low saturation reading held the report", "expected": "spo2-low"},
+    {"q": "sugar 62 red flag", "expected": "blood-sugar-low"},
+    {"q": "hypoglycaemia threshold", "expected": "blood-sugar-low"},
+    {"q": "glucose above 300", "expected": "blood-sugar-high"},
+    {"q": "bp 186 over 104 why held", "expected": "bp-systolic-high"},
+    {"q": "hypertensive crisis line", "expected": "bp-systolic-high"},
+    {"q": "systolic below 90", "expected": "bp-systolic-low"},
+    {"q": "diastolic 120", "expected": "bp-diastolic"},
+    {"q": "pulse 130 per minute", "expected": "pulse"},
+    {"q": "heart rate under 50", "expected": "pulse"},
+    {"q": "temperature 103 fever", "expected": "temperature"},
+    {"q": "papa bathroom mein gir gaye", "expected": "keyword-fall"},
+    {"q": "patient fell and injured", "expected": "keyword-fall"},
+    {"q": "seene mein dard", "expected": "keyword-chest-breath"},
+    {"q": "chest pain and breathlessness", "expected": "keyword-chest-breath"},
+    {"q": "she felt chakkar and was confused", "expected": "keyword-dizzy-confused"},
+    {"q": "behosh ho gaye", "expected": "keyword-dizzy-confused"},
+    {"q": "summary mentions fracture but note does not", "expected": "family-update-medical-words"},
+    {"q": "model reported a vital that is not spoken in the note", "expected": "vital-not-in-note"},
+    {"q": "how to bake sourdough bread", "expected": null},
+    {"q": "best cricket team in the world", "expected": null}
+  ]
+}

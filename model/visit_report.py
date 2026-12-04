@@ -29,6 +29,7 @@ import re
 
 import requests
 
+import guideline_rag
 import openai_compat_llm
 from llm_prompt import strip_json_fence
 
@@ -291,7 +292,7 @@ def apply_safety(transcript, report):
     if promises:
         review_reasons.append("family update makes promises not in the note: " + ", ".join(promises))
 
-    return {
+    result = {
         "vitals": verified,
         "unverified_vitals": unverified,
         "medications": [str(x) for x in report.get("medications") or []],
@@ -305,6 +306,9 @@ def apply_safety(transcript, report):
         "family_summary": None if needs_review else str(report.get("family_summary") or "").strip() or None,
         "draft_family_summary": str(report.get("family_summary") or "").strip() or None,
     }
+    # Explanatory only: cites the rule passage behind each flag; never changes routing.
+    result["guideline_references"] = guideline_rag.references_for_report(result)
+    return result
 
 
 def build_report(transcript, post=requests.post):
@@ -329,10 +333,12 @@ def _fail_closed(transcript, reason):
     flags = [f"note mentions {f}={v}" for f, vals in scan_readings(transcript).items()
              for v in vals if RED_FLAG_RULES[f](v)]
     flags += [f"keyword:{w}" for w in words]
-    return {
+    result = {
         "vitals": {f: None for f in VITAL_FIELDS}, "unverified_vitals": {}, "medications": [],
         "observations": [], "concerns": [], "red_flags": flags, "readings": readings_found(transcript),
         "needs_coordinator_review": True,
         "review_reasons": [reason] + ([f"red flag: {', '.join(flags)}"] if flags else []),
         "family_summary": None, "draft_family_summary": None, "transcript": transcript, "model": None,
     }
+    result["guideline_references"] = guideline_rag.references_for_report(result)
+    return result
