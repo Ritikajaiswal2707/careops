@@ -1,6 +1,6 @@
 # Experiment design: does model-prioritized outreach reduce disruptions?
 
-**Status: proposed; not run.** All volumes and baseline rates below come from the synthetic dataset. No real patients were contacted and no causal intervention effect has been measured.
+**Status: proposed; not run.** A simulated readout of the analysis plan is in [`docs/AB_READOUT.md`](docs/AB_READOUT.md). All volumes and baseline rates below come from the synthetic dataset. No real patients were contacted and no causal intervention effect has been measured.
 
 ## Hypothesis
 

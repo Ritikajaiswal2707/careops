@@ -1,0 +1,245 @@
+{
+  "info": {
+    "name": "CareOps API",
+    "description": "Requests for the CareOps demo API (synthetic data only). Set base_url to your server. Free-tier Render may need ~50s to wake on the first request. Never send real patient data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://careops-live-demo-18xj.onrender.com"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200',()=>pm.response.to.have.status(200));",
+              "pm.test('mode is synthetic-demo',()=>pm.expect(pm.response.json().mode).to.eql('synthetic-demo'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operations snapshot",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/operations",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "operations"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parse a family message (Hinglish)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/analyze",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "analyze"
+          ]
+        },
+        "description": "Intent extraction with a rules-first parser; unsafe or unclear messages escalate to a person.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Kal ka visit Sunday ko kar sakte hain?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Why was a note held? (guideline search)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/guidelines/search?q=bp 186 over 104&k=3",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "guidelines",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "bp 186 over 104"
+            },
+            {
+              "key": "k",
+              "value": "3"
+            }
+          ]
+        },
+        "description": "Retrieval only: returns stored guideline text, never generated text."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200',()=>pm.response.to.have.status(200));",
+              "pm.test('returns results',()=>pm.expect(pm.response.json().results.length).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Structure a visit note (red flag)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/visit-report",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "visit-report"
+          ]
+        },
+        "description": "Dangerous readings must hold the report for human review (fail-closed).",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transcript\": \"Visit done. BP 186/104, sugar fasting 62, pulse 88.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200',()=>pm.response.to.have.status(200));",
+              "pm.test('dangerous readings hold the report for review',()=>pm.expect(pm.response.json().needs_coordinator_review).to.eql(true));",
+              "pm.test('family summary withheld',()=>pm.expect(pm.response.json().family_summary).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Find a replacement (capacity model)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/recover",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "recover"
+          ]
+        },
+        "description": "Ranked feasible candidates. Date must fall inside the synthetic window; adjust if you get a 4xx.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"appointment_id\": \"APT000001\",\n  \"target_date\": \"2026-08-20\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 or a clear 4xx',()=>pm.expect([200,400,404,422]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
