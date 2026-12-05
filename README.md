@@ -174,6 +174,6 @@ I defined the problem, users, product decisions, evaluation design and safety ru
 ## Go deeper
 
 - [Technical deep dive](docs/DEEP_DIVE.md) — every module, evaluation, bug found and limitation
-- [PRD](docs/PRD.md) · [Product decisions](docs/PRODUCT_DECISIONS.md) · [Roadmap](docs/PRODUCT_ROADMAP.md) · [Experiment design](EXPERIMENT_DESIGN.md)
+- [PRD](docs/PRD.md) · [Product decisions](docs/PRODUCT_DECISIONS.md) · [Roadmap](docs/PRODUCT_ROADMAP.md) · [Experiment design](EXPERIMENT_DESIGN.md) · [Simulated A/B readout](docs/AB_READOUT.md) · [Evaluation at a glance](docs/EVALS.md) · [SQL analysis](sql/README.md) · [Postman collection](postman/README.md)
 - [Agent evaluation](docs/AGENT_EVALUATION.md) · [Parser safety audit](docs/PHASE13_EVALUATION.md) · [Approval lifecycle](docs/APPROVAL_LIFECYCLE.md)
 - [Visit-report thresholds and their sources](docs/THRESHOLDS.md) · [How it would plug into WhatsApp and Sheets](docs/INTEGRATIONS.md) · [Risk-model calibration plot](docs/media/calibration.png)
