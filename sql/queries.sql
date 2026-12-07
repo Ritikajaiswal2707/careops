@@ -115,3 +115,38 @@ SELECT no_shows, patients,
              / (SELECT SUM(total_no_shows) FROM r),1) AS cum_share_of_no_shows_pct
 FROM r
 ORDER BY no_shows DESC;
+
+-- Q11. Cohort analysis: patients grouped by first-visit month, share still booking and completing in later months
+WITH firsts AS (
+  SELECT patient_id, MIN(substr(date,1,7)) AS cohort_month
+  FROM appointments GROUP BY patient_id
+),
+activity AS (
+  SELECT a.patient_id, f.cohort_month,
+         (CAST(substr(a.date,6,2) AS INT) - CAST(substr(f.cohort_month,6,2) AS INT)) AS month_offset,
+         a.status
+  FROM appointments a JOIN firsts f ON a.patient_id = f.patient_id
+),
+sizes AS (SELECT cohort_month, COUNT(*) AS cohort_size FROM firsts GROUP BY cohort_month)
+SELECT ac.cohort_month, s.cohort_size, ac.month_offset,
+       COUNT(DISTINCT ac.patient_id) AS active_patients,
+       ROUND(100.0*COUNT(DISTINCT ac.patient_id)/s.cohort_size,1) AS retained_pct,
+       ROUND(100.0*AVG(ac.status='Completed'),1) AS completion_pct,
+       ROUND(100.0*AVG(ac.status='No-Show'),1) AS no_show_pct
+FROM activity ac JOIN sizes s ON ac.cohort_month = s.cohort_month
+GROUP BY ac.cohort_month, ac.month_offset
+ORDER BY ac.cohort_month, ac.month_offset;
+
+-- Q12. Does reliability change with tenure? No-show rate by a patient's visit number (ROW_NUMBER)
+WITH seq AS (
+  SELECT patient_id, status,
+         ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY date, appointment_id) AS visit_no
+  FROM appointments
+)
+SELECT CASE WHEN visit_no >= 6 THEN '6+' ELSE CAST(visit_no AS TEXT) END AS visit_number,
+       COUNT(*) AS visits,
+       ROUND(100.0*AVG(status='Completed'),1) AS completion_pct,
+       ROUND(100.0*AVG(status='No-Show'),1) AS no_show_pct
+FROM seq
+GROUP BY visit_number
+ORDER BY MIN(visit_no);
